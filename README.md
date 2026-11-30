@@ -37,7 +37,7 @@ Shortcuts start **off**. On a new install, click **Enable suggested shortcuts** 
 | Open the DeskNames panel | ⌃⌥⌘ Space |
 | Save / restore this desktop’s arrangement | ⌃⌥S / ⌃⌥R |
 | Pin / unpin the focused window | ⌃⌥P |
-| Left / right / top / bottom half | ⌃⌥← / → / ↑ / ↓ |
+| Left / right / top / bottom half (press again to cross to the next display that way) | ⌃⌥← / → / ↑ / ↓ |
 | Upper / lower quarters | ⌃⌘← / → and ⌃⌥⌘← / → |
 | Thirds | ⌃⌥1, 2, 3 |
 | Maximize / center / restore previous size | ⌃⌥↩ / ⌃⌥/ / ⌃⌥⌫ |

@@ -29,7 +29,8 @@ enum WindowAction: Int, CaseIterable, Identifiable {
     }
     func frame(in area: CGRect, current: CGRect, configuration: PaneConfiguration? = nil, pixelScale: CGFloat = 1) -> CGRect? {
         if let partition {
-            let config = configuration?.preset == partition.preset ? configuration! : PaneConfiguration(preset: partition.preset, gap: configuration?.gap ?? 0)
+            var config = configuration?.preset == partition.preset ? configuration! : PaneConfiguration(preset: partition.preset, gap: configuration?.gap ?? 0)
+            if opposite != nil { config.splitPositions = nil } // arrow halves always split the screen evenly, even across displays
             let cells = PaneGeometry(area: area, configuration: config, pixelScale: pixelScale).cells
             return cells.indices.contains(partition.index) ? cells[partition.index] : nil
         }
@@ -46,6 +47,29 @@ enum WindowAction: Int, CaseIterable, Identifiable {
             return CGRect(x: min(max(x, area.minX), area.maxX-w), y: min(max(y, area.minY), area.maxY-h), width: w, height: h)
         default: return nil
         }
+    }
+    /// Pressing a half-screen arrow again carries the window to the facing half of the next display that way.
+    var opposite: WindowAction? {
+        switch self { case .left: .right; case .right: .left; case .top: .bottom; case .bottom: .top; default: nil }
+    }
+    /// Index of the nearest display that touches `source` on the side `action` points to. Cocoa frames (y grows upward).
+    static func neighbor(of source: CGRect, toward action: WindowAction, among frames: [CGRect]) -> Int? {
+        func overlaps(_ a: CGFloat, _ b: CGFloat, _ c: CGFloat, _ d: CGFloat) -> Bool { min(b, d) - max(a, c) > 0 }
+        let sides = frames.indices.filter { i in
+            let f = frames[i]
+            switch action {
+            case .left: return f.maxX <= source.minX + 1 && overlaps(f.minY, f.maxY, source.minY, source.maxY)
+            case .right: return f.minX >= source.maxX - 1 && overlaps(f.minY, f.maxY, source.minY, source.maxY)
+            case .top: return f.minY >= source.maxY - 1 && overlaps(f.minX, f.maxX, source.minX, source.maxX)
+            case .bottom: return f.maxY <= source.minY + 1 && overlaps(f.minX, f.maxX, source.minX, source.maxX)
+            default: return false
+            }
+        }
+        return sides.min { hypot(frames[$0].midX-source.midX, frames[$0].midY-source.midY) < hypot(frames[$1].midX-source.midX, frames[$1].midY-source.midY) }
+    }
+    /// Tolerates apps that round sizes to a character grid or enforce minimums.
+    static func roughlyMatches(_ frame: CGRect, _ target: CGRect) -> Bool {
+        abs(frame.minX-target.minX) <= 2 && abs(frame.minY-target.minY) <= 2 && abs(frame.width-target.width) <= max(2, target.width*0.05) && abs(frame.height-target.height) <= max(2, target.height*0.05)
     }
     static func movedFrame(_ current: CGRect, from source: CGRect, to destination: CGRect) -> CGRect {
         let w=min(current.width,destination.width).rounded(.down),h=min(current.height,destination.height).rounded(.down)
@@ -112,19 +136,32 @@ extension LayoutController {
                 targetScreen=screens[(i+(action == .nextDisplay ? 1 : screens.count-1))%screens.count]
                 target=WindowAction.movedFrame(window.frame,from:screenArea(source),to:screenArea(targetScreen))
             } else {
-                let desktop = self.store.reader.read().first { $0.isCurrent && $0.display == screenUUID(source) && !$0.isFullScreen }
-                let configuration = desktop.map { self.paneConfiguration(for: $0.id) } ?? PaneConfiguration()
-                guard let rect=action.frame(in:screenArea(source),current:window.frame,configuration:configuration,pixelScale:source.backingScaleFactor) else { return "This action is unavailable." }
-                target=rect
+                let desktops = self.store.reader.read()
+                @MainActor func configuration(_ screen: NSScreen) -> PaneConfiguration {
+                    desktops.first { $0.isCurrent && $0.display == screenUUID(screen) && !$0.isFullScreen }.map { self.paneConfiguration(for: $0.id) } ?? PaneConfiguration()
+                }
+                guard let rect=action.frame(in:screenArea(source),current:window.frame,configuration:configuration(source),pixelScale:source.backingScaleFactor) else { return "This action is unavailable." }
+                let screens=NSScreen.screens
+                if let opposite=action.opposite, WindowAction.roughlyMatches(window.frame, rect),
+                   let i=WindowAction.neighbor(of:source.frame,toward:action,among:screens.map(\.frame)),
+                   let landing=opposite.frame(in:screenArea(screens[i]),current:window.frame,configuration:configuration(screens[i]),pixelScale:screens[i].backingScaleFactor) {
+                    targetScreen=screens[i]; target=landing
+                } else { target=rect }
             }
             let old=window.frame
             if action != .restore { self.frameHistory.remember(window, frame: old, screen: source) }
-            if action == .nextDisplay || action == .previousDisplay {
+            if screenUUID(targetScreen) != screenUUID(source) {
+                self.interactivePlacement = false // a cross-display transfer must not be cancelled midway
                 let all=self.store.reader.read()
                 guard let desktop=all.first(where:{$0.display==screenUUID(targetScreen) && $0.isCurrent && !$0.isFullScreen}) else {
                     throw WindowIssue("The destination display has no available ordinary desktop.")
                 }
-                try await self.native.transfer(window,to:desktop,reader:self.store.reader,frame:target)
+                if action.opposite != nil {
+                    // Glide across like a same-screen snap; the native transfer only steps in if the app or WindowServer resisted.
+                    try? await self.native.animateFrames([(window, target)])
+                    let landed = self.native.verifyFrame(target,window:window) && self.native.actualFrame(window).flatMap(screenFor).map(screenUUID) == screenUUID(targetScreen)
+                    if !landed { try await self.native.transfer(window,to:desktop,reader:self.store.reader,frame:target) }
+                } else { try await self.native.transfer(window,to:desktop,reader:self.store.reader,frame:target) }
             } else { try await self.native.animateFrames([(window, target)]) }
             guard self.native.verifyFrame(target,window:window) else { return "\(window.appName) constrained its window size or position." }
             if action == .restore { self.frameHistory.forget(window) }

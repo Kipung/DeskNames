@@ -997,7 +997,7 @@ final class NativeWindows {
     var operationTask:Task<Void,Never>?
     private var refreshTask: Task<Void, Never>?
     var shortcutResult: ((String) -> Void)?
-    private var interactivePlacement = false
+    var interactivePlacement = false
     private var queuedPlacement: Operation?
     var canRetargetPlacement: Bool { interactivePlacement && interaction == .writing }
     var showSwitcher:(()->Void)?

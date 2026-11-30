@@ -50,6 +50,17 @@ import AppKit
     precondition(!WindowTransition.shouldFinishDirectly(writeDuration: 0.004, frameInterval: 1.0/144))
     let small = CGRect(x: 100, y: 100, width: 400, height: 400)
     precondition(WindowTransition.duration(from: small, to: small.offsetBy(dx: 10, dy: 0), in: areas[1]) < WindowTransition.duration(from: small, to: areas[1], in: areas[1]))
+    let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982), external = CGRect(x: -2560, y: -200, width: 2560, height: 1440), above = CGRect(x: 0, y: 982, width: 1920, height: 1080)
+    let displays = [builtIn, external, above]
+    precondition(WindowAction.neighbor(of: builtIn, toward: .left, among: displays) == 1, "Left from the laptop reaches the external display")
+    precondition(WindowAction.neighbor(of: builtIn, toward: .right, among: displays) == nil, "No display to the right keeps the window on its screen")
+    precondition(WindowAction.neighbor(of: external, toward: .right, among: displays) == 0, "Right from the external display picks the nearest neighbor")
+    precondition(WindowAction.neighbor(of: builtIn, toward: .top, among: displays) == 2 && WindowAction.neighbor(of: above, toward: .bottom, among: displays) == 0)
+    let skewed = PaneConfiguration(preset: .halves, gap: 0, splitPositions: ["x1": 0.326])
+    precondition(WindowAction.right.frame(in: CGRect(x: 0, y: 31, width: 1920, height: 1049), current: .zero, configuration: skewed) == CGRect(x: 960, y: 31, width: 960, height: 1049), "Arrow halves ignore dragged dividers")
+    precondition(WindowAction.left.opposite == .right && WindowAction.top.opposite == .bottom && WindowAction.maximize.opposite == nil)
+    precondition(WindowAction.roughlyMatches(CGRect(x: 0, y: 31, width: 2548, height: 1400), CGRect(x: 0, y: 31, width: 2560, height: 1409)))
+    precondition(!WindowAction.roughlyMatches(CGRect(x: 400, y: 200, width: 800, height: 600), CGRect(x: 0, y: 31, width: 2560, height: 1409)))
     print("PASS: shortcut/drag pixel agreement across landscape, portrait, Retina and translated displays; custom dividers; display-paced deadlines and distance-sensitive duration")
 }
 
