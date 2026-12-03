@@ -4,18 +4,18 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>DeskNames</title>
         <item>
-            <title>0.9.0</title>
-            <pubDate>Sun, 29 Nov 2026 16:16:27 -0800</pubDate>
+            <title>0.10.0</title>
+            <pubDate>Wed, 02 Dec 2026 22:13:39 -0800</pubDate>
             <link>https://github.com/Kipung/DeskNames</link>
-            <sparkle:version>33</sparkle:version>
-            <sparkle:shortVersionString>0.9.0</sparkle:shortVersionString>
+            <sparkle:version>34</sparkle:version>
+            <sparkle:shortVersionString>0.10.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <description><![CDATA[<p>Window arrow shortcuts now move between displays. Press Control-Option-Left or Right again when a window already fills that half, and it glides onto the facing half of the next screen in that direction. Up and Down do the same for stacked screens.</p><p>Arrow halves always split the screen evenly, so a window lands as a true half of the new screen even if a pane divider was dragged elsewhere. Command-drag and pane shortcuts still follow your dividers.</p><p>This app is not notarized by Apple.</p>]]></description>
-            <enclosure url="https://github.com/Kipung/DeskNames/releases/download/v0.9.0/DeskNames-0.9.0-arm64.zip" length="3561150" type="application/octet-stream" sparkle:edSignature="VuBCcq2t2f7J96YTSkmQiCdLFbGV7i3oJAKDUUippohCBwPU1M3V3iIkmc1Eyav6920Dc5VrWFCaTiJm+0YnCg=="></enclosure>
+            <description><![CDATA[<p>Stretch a window across panes: hold Command while dragging a window&#x27;s edge into the next pane. The panes it will cover light up, and it snaps to them when you let go.</p><p>New installs now start with keyboard shortcuts and screen-edge snapping turned on. Existing settings are unchanged when you update.</p><p>The control panel and welcome screens now explain both Command-drag gestures.</p><p>This app is not notarized by Apple.</p>]]></description>
+            <enclosure url="https://github.com/Kipung/DeskNames/releases/download/v0.10.0/DeskNames-0.10.0-arm64.zip" length="3563707" type="application/octet-stream" sparkle:edSignature="Cnu3NqiuQ5waYbP654Y4zupRFSL6y2WgqeZ+CtDzN13nuUMS8q5LfWlF/Lf7GV24wdjLTJHk16EL7zx6jHnsBA=="></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: PkyIUKxW8dsA6+4c8zjp1FQZIVlwaWWxxuRKyS+YSh+QfxnVh9RBpX3gI9cpqQ/hocAyv022hS3HwO70//CFBQ==
-length: 1745
+edSignature: 56FnALdODa+E0SedDYMCuNdGxD7duWRC5YNVagXzvYwe4t1vOH+114Dbrszyp895XBiNLjN7+DiMxy7uTejYDA==
+length: 1687
 -->
