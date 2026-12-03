@@ -115,6 +115,11 @@ struct PaneGeometry: Equatable {
         [rect.minX, rect.minY, rect.width, rect.height].allSatisfy(\.isFinite) && rect.width > 0 && rect.height > 0
     }
     func hit(_ point: CGPoint) -> Int? { cells.firstIndex { $0.contains(point) } }
+    // Panes whose centre the frame covers, so each dragged edge snaps to the nearer pane boundary.
+    func span(covering frame: CGRect) -> CGRect? {
+        let covered = cells.filter { frame.contains(CGPoint(x: $0.midX, y: $0.midY)) }
+        return covered.dropFirst().reduce(covered.first) { $0?.union($1) }
+    }
 }
 
 struct PaneMoveEvidence {

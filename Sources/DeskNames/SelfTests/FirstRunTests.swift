@@ -11,6 +11,7 @@ import ServiceManagement
     defaults.register(defaults: ["registeredDefault": true])
     let fresh = state()
     precondition(fresh.step == .accessibility, "Registered and global defaults must not hide first-run setup")
+    precondition(fresh.freshInstall && !state().freshInstall, "Only the launch that creates preferences counts as a new install")
     defaults.set(false, forKey: "labelsEnabled")
     precondition(state().step == .accessibility, "An interrupted new install resumes despite later preference writes")
     fresh.advance()

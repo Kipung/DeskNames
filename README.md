@@ -21,16 +21,17 @@ A quiet macOS menu-bar utility for named desktops, visual pane layouts, and reme
 DeskNames lives in the menu bar. Open its compact panel to pick a pane layout for the current desktop, or switch to another desktop by name. Search, click, or use the arrow keys and Return. Settings opens in the same window, with Back to return to the quick controls. Right-click the menu-bar icon for Settings and visibility options.
 
 - **Seven pane layouts:** two, three, or four columns; quarters; rows; wide + stack; and focus.
-- **Command-drag to fit:** choose a guide, drag a window, and release the mouse before Command. Panes are edge-to-edge by default; spacing is adjustable per desktop.
+- **Command-drag to fit:** hold ⌘ while dragging a window and drop it into a pane.
+- **Command-drag an edge to span:** hold ⌘ while dragging a window's edge into the next pane; it snaps to cover both. Keep going to cover more. Panes are edge-to-edge by default; spacing is adjustable per desktop.
 - **Resize neighbors together:** an optional shared divider adjusts windows on both sides.
 - **Name your desktops:** names and colors follow Space identities, with labels in expanded Mission Control.
 - **Remember arrangements:** save where every window sits on a desktop, including overlap order, and put them all back in one step after things get messy. Restores can run automatically when you enter a desktop. Optional routing sends a newly opened window to its chosen desktop once.
 - **Pin a window:** a pinned window follows you to whichever desktop you switch to, landing a moment after the switch. Pin with ⌃⌥P or from the panel’s Desktops tab; pins last until DeskNames quits.
-- **Keep control:** shortcuts, edge snapping, routing, and automatic updates are configurable. Existing shortcut bindings survive upgrades.
+- **Ready on first launch:** keyboard shortcuts and screen-edge snapping are on for new installs, and every binding can be changed. Upgrades keep your existing settings.
 
 ### Keyboard shortcuts
 
-Shortcuts start **off**. On a new install, click **Enable suggested shortcuts** in the welcome panel to opt in with one click. You can also enable and customize them in **Settings → Keyboard shortcuts**. Under **Shortcut options**, **Add suggested window shortcuts** and **Add suggested pane shortcuts** fill missing bindings without replacing your choices. **Restore default shortcuts** replaces the binding set while keeping the on/off setting. The welcome shortcut step checks for conflicts automatically; **Customize shortcuts** opens the same keyboard settings, and Back returns to setup.
+On a new install, the shortcuts below are **on** from the first launch. Turn them off in the welcome panel or in **Settings → Keyboard shortcuts**, where you can also change any of them. Upgrading keeps your current bindings and on/off setting. Under **Shortcut options**, **Add suggested window shortcuts** and **Add suggested pane shortcuts** fill missing bindings without replacing your choices. **Restore default shortcuts** replaces the binding set while keeping the on/off setting. The welcome shortcut step checks for conflicts automatically; **Customize shortcuts** opens the same keyboard settings, and Back returns to setup.
 
 | Action | Suggested shortcut |
 | --- | --- |
@@ -90,10 +91,10 @@ On macOS 14 you can instead Control-click **DeskNames.app** in Applications and 
 The welcome panel opens on a brand-new install. After that, click the **DeskNames icon in the menu bar** (top right of your screen) to open the panel. Existing preferences skip the welcome flow.
 
 1. Click **Open Accessibility settings** and turn on **DeskNames** in the list. macOS may ask for your password. Return to the panel; it detects approval automatically without a relaunch.
-2. Click **Continue**, then **Enable suggested shortcuts** if you want keyboard window controls. This opts in to the suggested window, pane, and desktop shortcuts together.
-3. Continue to the pane step, choose a layout, and click **Use this layout**. Hold Command while dragging a window, then release the mouse before Command to fit it into a pane. Choosing a layout does not move existing windows.
+2. Click **Continue**. The suggested shortcuts are already on; click **Turn shortcuts off** if you don't want them.
+3. Continue to the pane step, choose a layout, and click **Use this layout**. Hold ⌘ while dragging a window to drop it into a pane, or hold ⌘ while dragging its edge to stretch it across panes. Choosing a layout does not move existing windows.
 
-Every step is optional. **Set up later** dismisses setup; the same choices remain available in Settings or the control panel. **Launch DeskNames at login** is an optional toggle in the pane step and **Settings → General**. Keep the app in Applications before enabling it. If macOS requires approval, use **Open Login Items**. Routing, edge snapping, linked resizing, automatic restore, and automatic update installation remain opt-in.
+Every step is optional. **Set up later** dismisses setup; the same choices remain available in Settings or the control panel. **Launch DeskNames at login** is an optional toggle in the pane step and **Settings → General**. Keep the app in Applications before enabling it. If macOS requires approval, use **Open Login Items**. Routing, linked resizing, automatic restore, and automatic update installation remain opt-in.
 
 Pane spacing defaults to 0 pt. On the first launch of this update, saved desktop and monitor pane gaps of exactly 12 pt change once to 0. Other gaps and layout choices stay intact. You can choose 12 pt again in **Settings → Smart panes** and it will remain saved.
 

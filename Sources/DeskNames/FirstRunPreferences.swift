@@ -7,6 +7,8 @@ final class FirstRunPreferences: ObservableObject {
     private let defaults: UserDefaults
     @Published private(set) var step: Step
     var isPresented: Bool { step != .complete }
+    // True only on the launch that created the preferences, so upgrades never gain new behaviour.
+    private(set) var freshInstall = false
 
     init(defaults: UserDefaults, domainName: String) {
         self.defaults = defaults
@@ -15,6 +17,7 @@ final class FirstRunPreferences: ObservableObject {
             self.step = step
         } else if saved.isEmpty {
             step = .accessibility
+            freshInstall = true
             defaults.set(step.rawValue, forKey: Self.key)
         } else {
             step = .complete

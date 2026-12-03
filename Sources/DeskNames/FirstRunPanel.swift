@@ -51,7 +51,7 @@ struct FirstRunPanel<Content: View>: View {
                             .font(.caption).foregroundStyle(.secondary)
                     case .shortcuts:
                         Text("Arrange windows from the keyboard").font(.title2).fontWeight(.semibold)
-                        Text("Shortcuts start off. Enable the default window and pane bindings, then customize them in Settings → Keyboard shortcuts. Desktop jumps are optional.")
+                        Text(shortcuts.enabled ? "These shortcuts are on. Change any of them in Settings → Keyboard shortcuts." : "Shortcuts are off. Turn on the suggested window and pane shortcuts, then change any of them in Settings → Keyboard shortcuts.")
                             .foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 12) {
                             shortcutExample("Open this panel", keys: "⌃⌥⌘ Space")
@@ -89,7 +89,7 @@ struct FirstRunPanel<Content: View>: View {
                                     .accessibilityValue(selectedPreset == preset ? "Selected" : "")
                             }
                         }
-                        Text("Hold Command while dragging a window, then release the mouse before Command to fit it. Panes start edge-to-edge. Choosing guides leaves existing windows in place.")
+                        Text("Hold Command while dragging a window to drop it into a pane. Hold Command while dragging a window's edge to stretch it across panes. Choosing guides leaves existing windows in place.")
                             .font(.caption).foregroundStyle(.secondary)
                         LoginItemControls(controller: loginItem)
                     case .complete:

@@ -306,7 +306,8 @@ final class LabelPanel: NSPanel {
         shortcuts.onConflictCheck = { [weak self] bindings in
             self?.hotkeys?.checkConflicts(bindings) ?? ShortcutConflictReport(checkedCount: bindings.count, issues: [], systemCheckError: OSStatus(unimpErr))
         }
-        shortcuts.apply()
+        // New installs start with the suggested shortcuts and edge snapping on; upgrades keep their saved choices.
+        if onboarding.freshInstall { shortcuts.enableSuggestions(); workspace.panes.setEdgeSnapping(true) } else { shortcuts.apply() }
         updater.start()
         store.onChange = { [weak self] in self?.updateStatus() }
         updateStatus()

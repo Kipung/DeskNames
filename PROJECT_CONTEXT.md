@@ -48,7 +48,7 @@ Exact screen UUID matching comes first. Equivalent replacement monitors can use 
 
 ## Decisions to preserve
 
-- Global shortcuts and automatic behaviors remain opt-in.
+- New installs start with the owner's shortcuts and edge snapping on (owner decision, December 2, 2026). Upgrades never gain new behavior, and other automatic behaviors remain opt-in.
 - Window routing is new-window-only and must respect later manual movement.
 - Automatic operations preserve focus and do not silently fall back to desktop traversal.
 - Manual restore and automatic restore have different stacking behavior.
@@ -175,3 +175,11 @@ The canonical optimized build, full isolated self-tests, native one-window sessi
 The owner requested direct main publication and a new release. Application commit `ba78f47`, release commit/tag `e8417db` / `v0.8.0`, and feed commit `4038430` were pushed without force. The release script built with the stable DeskNames Release certificate, passed self-tests, verified archive/feed signatures, published and downloaded the archive, then updated the feed and Homebrew cask. The public archive hash and feed bytes match the signed local artifacts. An independent verifier rebuilt the exact application commit and passed isolated tests, native window checks and rendered fixture inspection.
 
 The installed 0.7.0 app successfully offered 0.8.0 through Check for Updates and displayed the release notes. The offer was dismissed without installing; installation/relaunch is not claimed. GitHub Actions remained manually disabled, so verification was local. See [release evidence](docs/release-0.8.0.md).
+
+## Edge-resize spanning and on-by-default shortcuts (December 2, 2026)
+
+The owner asked for a way to widen a window across panes and preferred the native edge resize over a move gesture. Holding Command while dragging a window edge now highlights the panes whose centres the frame covers and snaps to their bounding box on release. A first attempt that spanned from the pane where Command was pressed during a move was dropped at the owner's request, so Command-move behaves as before.
+
+The owner also asked that new users start with their setup. A brand-new install (empty preference domain) enables the 28 default shortcuts and edge snapping on its first launch. Existing installations are unchanged. Linked resizing stays off by default; the owner found its divider handle distracting.
+
+`--self-test`, `--movement-session-test` (including a new Command edge-resize case) and `--pane-session-test` passed on macOS 26 arm64. A physical edge drag was not exercised by automation.

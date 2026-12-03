@@ -203,7 +203,7 @@ struct SwitcherView: View {
                     Text(workspace.busy ? "Finish the window operation to choose a layout." : "Open this panel on an ordinary desktop to choose its layout.")
                         .font(.caption).foregroundStyle(.orange)
                 } else {
-                    Text("Choose guides for Command-drag. Existing windows stay in place.")
+                    Text("⌘-drag a window into a pane, or ⌘-drag its edge across panes. Existing windows stay in place.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             } else {

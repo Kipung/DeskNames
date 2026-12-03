@@ -188,25 +188,27 @@ struct PaneOverlayView: View {
     let title: String
     let previewOnly: Bool
     var edgeSnap = false
+    var span: CGRect? = nil
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(geometry.cells.indices, id: \.self) { i in
                 let rect = geometry.cells[i].offsetBy(dx: -geometry.area.minX, dy: -geometry.area.minY)
+                let lit = span.map { $0.contains(geometry.cells[i]) } ?? (hovered == i)
                 RoundedRectangle(cornerRadius: 15)
-                    .fill(palette[0].opacity(hovered == i ? 0.16 : 0.035))
-                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette[0].opacity(hovered == i ? 1 : 0.45), lineWidth: hovered == i ? 3 : 1.5))
+                    .fill(palette[0].opacity(lit ? 0.16 : 0.035))
+                    .overlay(RoundedRectangle(cornerRadius: 15).stroke(palette[0].opacity(lit ? 1 : 0.45), lineWidth: lit ? 3 : 1.5))
                     .overlay {
                         VStack(spacing: 9) {
                             Text("\(i+1)").font(.system(size: 24, weight: .semibold, design: .rounded))
-                                .foregroundStyle(hovered == i ? palette[0] : .white)
+                                .foregroundStyle(lit ? palette[0] : .white)
                                 .frame(width: 64, height: 64).background(.ultraThinMaterial, in: Circle())
                                 .overlay(Circle().stroke(.white.opacity(0.16), lineWidth: 1))
-                            Text(hovered == i ? "Release to fit" : "Pane \(i+1)").font(.system(size: 12, weight: .medium))
+                            Text(lit ? "Release to fit" : "Pane \(i+1)").font(.system(size: 12, weight: .medium))
                                 .padding(.horizontal, 11).padding(.vertical, 5).background(.ultraThinMaterial, in: Capsule())
                         }
                     }
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: hovered)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: lit)
                     .frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
             }
             VStack {

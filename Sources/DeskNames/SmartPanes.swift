@@ -29,6 +29,7 @@ private struct PanePresentation: Equatable {
     let hovered: Int?
     let previewOnly: Bool
     let edgeAction: WindowAction?
+    var span: CGRect? = nil
 }
 
 private final class PaneOverlayState: ObservableObject {
@@ -38,7 +39,7 @@ private struct PaneOverlayHost: View {
     @ObservedObject var state: PaneOverlayState
     var body: some View {
         if let p=state.presentation {
-            PaneOverlayView(geometry:p.geometry,hovered:p.hovered,title:p.title,previewOnly:p.previewOnly,edgeSnap:p.edgeAction != nil)
+            PaneOverlayView(geometry:p.geometry,hovered:p.hovered,title:p.title,previewOnly:p.previewOnly,edgeSnap:p.edgeAction != nil,span:p.span)
         }
     }
 }
@@ -180,7 +181,9 @@ private struct PaneOverlayHost: View {
             guard workspace.panes.enabled || workspace.panes.edgeSnapping, workspace.native.trusted,
                   !workspace.store.missionControl, !OverlayController.isMissionControlOpen() else { return }
             let location = point(for: event)
-            guard let capture = workspace.native.captureWindow(at: location, localWindow: event.window) else { return }
+            // macOS starts edge resizes a few points outside the window frame.
+            let nudges = [CGPoint.zero, CGPoint(x: 5, y: 0), CGPoint(x: -5, y: 0), CGPoint(x: 0, y: 5), CGPoint(x: 0, y: -5)]
+            guard let capture = nudges.lazy.compactMap({ self.workspace.native.captureWindow(at: CGPoint(x: location.x + $0.x, y: location.y + $0.y), localWindow: event.window) }).first else { return }
             let capturedAt = ProcessInfo.processInfo.systemUptime
             pendingCapture = Capture(window: capture, evidence: PaneMoveEvidence(initialFrame: capture.frame, initialPointer: location, time: capturedAt))
             let request = PaneCaptureRequest(desktops: workspace.store.desktops)
@@ -244,9 +247,9 @@ private struct PaneOverlayHost: View {
     }
 
     private func updatePresentation(at location: CGPoint, command: Bool) {
-        guard var current = session, current.evidence.moved,
+        guard var current = session,
               workspace.hasUserWindowDrag, current.desktops == workspace.store.desktops else { return }
-        current.presentation = dragPresentation(at: location, screens: current.screens, command: command)
+        current.presentation = presentation(for: current, at: location, command: command)
         if let next = current.presentation { show(next) } else { hide() }
         session = current
     }
@@ -278,7 +281,7 @@ private struct PaneOverlayHost: View {
             current.diagnosticSamples += 1
         }
         guard !current.evidence.rejected else { cancel(); return }
-        if current.evidence.moved, let next = dragPresentation(at:location,screens:current.screens,command:NSEvent.modifierFlags.contains(.command)) {
+        if let next = presentation(for: current, at: location, command: NSEvent.modifierFlags.contains(.command)) {
             current.presentation = next
             if presentation == nil { trace("show", ["preset": next.configuration.preset.rawValue, "desktopID": next.desktopID, "cells": next.geometry.cells.map(rectDictionary)]) }
             show(next)
@@ -296,6 +299,17 @@ private struct PaneOverlayHost: View {
         session = nil
         timer?.invalidate(); timer = nil
         hide()
+        if !current.evidence.moved {
+            guard command, workspace.native.trusted, current.desktops == workspace.store.desktops, current.screens == PaneScreen.current,
+                  current.presentation != nil, let frame = workspace.native.currentFrame(current.window),
+                  let shown = resizePresentation(frame: frame, original: current.window.frame, screens: current.screens, command: true),
+                  let span = shown.span, workspace.paneConfiguration(for: shown.desktopID) == shown.configuration else {
+                workspace.endUserWindowDrag()
+                return
+            }
+            place(current, frame: frame, target: span, shown: shown)
+            return
+        }
         guard current.evidence.moved, workspace.native.trusted,
               current.desktops == workspace.store.desktops, current.screens == PaneScreen.current,
               current.presentation != nil,
@@ -309,8 +323,11 @@ private struct PaneOverlayHost: View {
             workspace.endUserWindowDrag()
             return
         }
+        place(current, frame: frame, target: shown.geometry.cells[index], shown: shown)
+    }
+
+    private func place(_ current: Session, frame: CGRect, target: CGRect, shown: PanePresentation) {
         placementInProgress = true
-        let target = shown.geometry.cells[index]
         let live = LiveWindow(id: current.window.id, target: current.window.target, pid: current.window.pid,
                               bundleID: current.window.bundleID, appName: current.window.appName, title: current.window.title,
                               frame: frame, spaceIDs: current.window.spaceIDs, minimized: false)
@@ -320,6 +337,21 @@ private struct PaneOverlayHost: View {
             self.recordPlacement(window: current.window, target: target, success: success)
             self.showResult(text, success: success, on: shown.screen)
         }
+    }
+
+    private func presentation(for current: Session, at location: CGPoint, command: Bool) -> PanePresentation? {
+        current.evidence.moved ? dragPresentation(at: location, screens: current.screens, command: command)
+            : resizePresentation(frame: current.evidence.latestFrame, original: current.window.frame, screens: current.screens, command: command)
+    }
+
+    // ⌘ while dragging a window edge: the window grows or shrinks to whole panes on release.
+    private func resizePresentation(frame: CGRect, original: CGRect, screens: [PaneScreen], command: Bool) -> PanePresentation? {
+        guard command, workspace.panes.enabled,
+              abs(frame.width - original.width) > 2 || abs(frame.height - original.height) > 2,
+              let next = makePresentation(at: CGPoint(x: frame.midX, y: frame.midY), screens: screens, previewOnly: true),
+              let span = next.geometry.span(covering: frame) else { return nil }
+        return PanePresentation(screen: next.screen, desktopID: next.desktopID, title: next.title, configuration: next.configuration,
+                                geometry: next.geometry, hovered: nil, previewOnly: false, edgeAction: nil, span: span)
     }
 
     private func dragPresentation(at point: CGPoint, screens: [PaneScreen], command: Bool) -> PanePresentation? {
@@ -505,7 +537,25 @@ extension SmartPaneController {
         release(at: releasePoint, command: true)
         await workspace.operationTask?.value
         guard workspace.native.verifyFrame(geometry.cells[1], window: window) else { throw WindowIssue("Mouse-up used the stale pane instead of the latest pointer position.") }
-        stop(); panel?.close()
         print("PASS: a mouse-up crossing panes resolves the latest pointer position")
+        // ⌘ edge-resize: pane 1's right edge dragged past the middle of pane 2.
+        let stretched = CGRect(x: geometry.cells[0].minX, y: geometry.cells[0].minY,
+                               width: geometry.cells[1].midX + 20 - geometry.cells[0].minX, height: geometry.cells[0].height)
+        guard let wide = geometry.span(covering: stretched) else { throw WindowIssue("Test requires adjacent panes.") }
+        try await workspace.native.writeTransitionFrame(stretched, window: window)
+        await NativeWindows.pause(0.2)
+        guard workspace.beginUserWindowDrag() else { throw WindowIssue("Could not prepare the disposable resize session.") }
+        let original = LiveWindow(id: window.id, target: window.target, pid: window.pid, bundleID: window.bundleID, appName: window.appName,
+                                  title: window.title, frame: geometry.cells[0], spaceIDs: window.spaceIDs, minimized: false)
+        var resize = PaneMoveEvidence(initialFrame: geometry.cells[0], initialPointer: oldPoint, time: now+1)
+        resize.observe(frame: stretched, pointer: CGPoint(x: stretched.maxX, y: oldPoint.y), time: now+1.05)
+        var resizing = Session(window: original, screens: screens, desktops: workspace.store.desktops, evidence: resize)
+        resizing.presentation = resizePresentation(frame: stretched, original: original.frame, screens: screens, command: true)
+        session = resizing
+        release(at: CGPoint(x: stretched.maxX, y: oldPoint.y), command: true)
+        await workspace.operationTask?.value
+        guard workspace.native.verifyFrame(wide, window: window) else { throw WindowIssue("A Command edge-resize into pane 2 did not span both panes.") }
+        stop(); panel?.close()
+        print("PASS: Command edge-resize snaps the window to the panes it covers")
     }
 }
